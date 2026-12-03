@@ -98,6 +98,15 @@ Steam's install, so a Steam update to them can't change or break it:
    disk space as the games take in Steam.
 2. Start HalfCraft as usual. While local\Half-Life 2 is there, it plays from the copy only.
 
+Or play the games from a folder of your own: give the folder hl2.exe is in, and the one
+hl2mp_win64.exe is in, after HalfCraft.exe or a .cmd file (e.g. in a shortcut):
+   "HalfCraft RU.cmd" --hl2-dir "D:\Games\Half-Life 2" --hl2dm-dir "D:\Games\Half-Life 2 Deathmatch"
+or in HalfCraft.ini next to HalfCraft.exe:
+   [launcher]
+   hl2_dir=D:\Games\Half-Life 2
+   hl2dm_dir=D:\Games\Half-Life 2 Deathmatch
+A game not given comes from the copy in local\, or else from Steam.
+
 To keep the copy on another drive, put these lines into HalfCraft.ini next to HalfCraft.exe
 before copying (a path with only English letters):
    [launcher]

@@ -99,6 +99,15 @@ HalfCraft может запускать Half-Life 2 и Half-Life 2: Deathmatch �
    Копия займёт столько же места, сколько игры в Steam.
 2. Запускайте HalfCraft как обычно. Пока есть папка local\Half-Life 2, игра идёт только из копии.
 
+Или запускайте игры из своей папки: укажите папку, где лежит hl2.exe, и папку, где лежит
+hl2mp_win64.exe, после HalfCraft.exe или имени .cmd-файла (например, в ярлыке):
+   "HalfCraft RU.cmd" --hl2-dir "D:\Games\Half-Life 2" --hl2dm-dir "D:\Games\Half-Life 2 Deathmatch"
+или в HalfCraft.ini рядом с HalfCraft.exe:
+   [launcher]
+   hl2_dir=D:\Games\Half-Life 2
+   hl2dm_dir=D:\Games\Half-Life 2 Deathmatch
+Игра, для которой папка не указана, берётся из копии в local\, а если её там нет — из Steam.
+
 Чтобы держать копию на другом диске, до копирования добавьте в HalfCraft.ini рядом с HalfCraft.exe
 такие строки (путь только из латинских букв):
    [launcher]

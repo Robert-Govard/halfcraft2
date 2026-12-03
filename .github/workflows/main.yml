@@ -48,9 +48,12 @@ jobs:
     with:
       version: ${{ needs.version.outputs.version }}
 
+  # the full build clones hl2dm-sp, which left github after 0.6.0: it runs only with the repository variable
+  # HALFCRAFT_FULL_BUILD=true (once the sdk trees can be cloned again). meanwhile Release on 0.6.0 makes the zips
   package:
     name: Package
     needs: [version, lint, test]
+    if: vars.HALFCRAFT_FULL_BUILD == 'true'
     uses: ./.github/workflows/package.yml
     with:
       version: ${{ needs.version.outputs.version }}

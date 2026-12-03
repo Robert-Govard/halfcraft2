@@ -147,12 +147,17 @@ namespace halfcraft::launcher
 			L"В HalfCraft.ini параметр local_dir указывает на папку без копии Half-Life 2:\n{0}\n\n"
 			L"Запустите «HalfCraft copy games.cmd», чтобы сделать там копию, или уберите local_dir из HalfCraft.ini, чтобы играть в игры из Steam."
 		};
-		// {0}: the local copy's folder
+		// {0}: a folder of a game HalfCraft plays from (given, or the local copy)
 		constexpr Text LOCAL_ODD_PATH{
-			L"The folder for the local copy of the games has characters in its path that Half-Life 2 can't read:\n{0}\n\n"
-			L"Set local_dir in HalfCraft.ini to a folder with a plain English path, like C:\\Games\\HalfCraft\\local.",
-			L"В пути к папке для локальной копии игр есть символы, которые Half-Life 2 не прочитает:\n{0}\n\n"
-			L"Укажите в HalfCraft.ini параметр local_dir с путём из одних латинских букв, например C:\\Games\\HalfCraft\\local."
+			L"A folder HalfCraft is to play Half-Life from has characters in its path that Half-Life 2 can't read:\n{0}\n\n"
+			L"Move the game to a folder with a plain English path, like C:\\Games\\Half-Life 2, and give that one.",
+			L"В пути к папке, из которой HalfCraft должен запускать Half-Life, есть символы, которые Half-Life 2 не прочитает:\n{0}\n\n"
+			L"Перенесите игру в папку с путём из одних латинских букв, например C:\\Games\\Half-Life 2, и укажите её."
+		};
+		// {0}: the game, {1}: the folder given for it, {2}: the exe it lacks, {3}: what gave it (--hl2-dir, HalfCraft.ini: hl2_dir)
+		constexpr Text NOT_A_GAME_FOLDER{
+			L"{3} names a folder without {2} in it, so it isn't {0}'s:\n{1}\n\nGive the folder {2} is in.",
+			L"{3} указывает на папку без {2}, это не папка {0}:\n{1}\n\nУкажите папку, в которой лежит {2}."
 		};
 		// {0}: the game folder's gameinfo.txt
 		constexpr Text GAMEINFO_FAILED{
@@ -207,6 +212,7 @@ namespace halfcraft::launcher
 			&ENGINE_WONT_START,
 			&NO_LOCAL_COPY,
 			&LOCAL_ODD_PATH,
+			&NOT_A_GAME_FOLDER,
 			&GAMEINFO_FAILED,
 			&COPY_LOCAL,
 			&COPY_LOCAL_FAILED,
