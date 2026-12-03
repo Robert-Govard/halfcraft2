@@ -44,6 +44,13 @@ same with Skyrim and Minecraft.
 5. Wait for Minecraft to download and connect. The line at the top of the screen shows progress. Then start a
    New Game or load a save.
 
+**On a Mac (experimental, untried):** everything HalfCraft runs is Windows software that has to share one
+Windows, so on a Mac it all goes into one [CrossOver](https://www.codeweavers.com/crossover) bottle. With
+CrossOver installed, run `bash "HalfCraft/mac/Install in CrossOver.command"` from the unpacked zip: it makes the
+bottle, installs Windows Steam into it, copies HalfCraft to `C:\HalfCraft` there and puts `HalfCraft.command` on
+the desktop. Install Half-Life 2 and Half-Life 2: Deathmatch in that Steam, then start `HalfCraft.command`.
+README.txt has the details.
+
 **Your own copy of the games:** run `HalfCraft copy games.cmd` (or `HalfCraft.exe --copy-local`) to copy
 Steam's Half-Life 2 (with the episodes) and Half-Life 2: Deathmatch into `local\` next to `HalfCraft.exe`.
 While `local\Half-Life 2` is there, HalfCraft plays from that copy only, so a Steam update to the games can't

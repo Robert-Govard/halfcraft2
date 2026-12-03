@@ -65,6 +65,30 @@ minecraft\Prism\instances\HalfCraft\.minecraft\saves\HalfCraft.
 Загрузка сохранения Half-Life возвращает к этому моменту и блоки Minecraft, и ваш инвентарь.
 
 
+НА MAC (CROSSOVER, ЭКСПЕРИМЕНТАЛЬНО)
+
+Всё, из чего состоит HalfCraft, — программы для Windows: Half-Life 2 и Deathmatch из Windows-Steam,
+Minecraft через Windows-версию Prism Launcher и HalfCraft.exe, и все они должны работать в одной
+Windows. На Mac это одна бутылка CrossOver (https://www.codeweavers.com/crossover). Пока это
+не проверялось: может и не заработать.
+
+1. Установите CrossOver и запустите его один раз.
+2. Распакуйте этот архив на Mac. Откройте Терминал и выполните (путь к файлу можно вставить,
+   перетащив файл в окно Терминала):
+      bash "<распакованная папка>/HalfCraft/mac/Install in CrossOver.command"
+   Скрипт создаст бутылку CrossOver HalfCraft, установит в неё Windows-версию Steam, скопирует
+   HalfCraft в C:\HalfCraft внутри неё, положит HalfCraft.command на рабочий стол и запустит Steam.
+3. В этом Steam войдите в аккаунт и установите Half-Life 2 и Half-Life 2: Deathmatch (игры из
+   маковского Steam не подойдут: в бутылке нужны Windows-версии).
+4. Запустите HalfCraft.command на рабочем столе (двойным щелчком; если macOS не даёт, нажмите
+   на него правой кнопкой → «Открыть» или запустите через bash в Терминале).
+
+Чтобы обновить HalfCraft, распакуйте новый архив и снова выполните шаг 2: сохранения и вход
+в Minecraft останутся. Если в Half-Life чёрный или битый экран, выберите в CrossOver для бутылки
+HalfCraft другой вариант графики (DXVK, D3DMetal или Wine). На Mac с 8 ГБ памяти Minecraft
+получает 3 ГБ вместо 4.
+
+
 СВОЯ КОПИЯ ИГР
 
 HalfCraft может запускать Half-Life 2 и Half-Life 2: Deathmatch из копии в своей папке, а не из

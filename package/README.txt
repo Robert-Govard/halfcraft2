@@ -66,6 +66,28 @@ minecraft\Prism\instances\HalfCraft\.minecraft\saves\HalfCraft.
 Loading a Half-Life save rolls Minecraft's blocks and your inventory back to that save too.
 
 
+ON A MAC (CROSSOVER, EXPERIMENTAL)
+
+HalfCraft is Windows software, all of it: Half-Life 2 and Deathmatch from Windows Steam, Minecraft
+through the Windows Prism Launcher, and HalfCraft.exe, which have to share one Windows. On a Mac
+they share one CrossOver bottle (https://www.codeweavers.com/crossover). Untried so far: it may not
+work yet.
+
+1. Install CrossOver and start it once.
+2. Unpack this zip on the Mac. Open Terminal and run (drag the file into Terminal to type its path):
+      bash "<the unpacked folder>/HalfCraft/mac/Install in CrossOver.command"
+   It makes a CrossOver bottle called HalfCraft, installs Windows Steam into it, copies HalfCraft
+   to C:\HalfCraft there, puts HalfCraft.command on your desktop and starts Steam.
+3. In that Steam, sign in and install Half-Life 2 and Half-Life 2: Deathmatch (the Mac's own
+   Steam can't lend them: the bottle needs the Windows ones).
+4. Start HalfCraft.command on the desktop (double click; if macOS refuses, right-click it, Open,
+   or run it in Terminal with bash).
+
+To update, unpack the new zip and run step 2 again: saves and the Minecraft sign-in stay. If
+Half-Life shows a black or broken screen, pick another Graphics setting for the HalfCraft bottle
+in CrossOver (DXVK, D3DMetal or Wine). A Mac with 8 GB gets Minecraft 3 GB of memory instead of 4.
+
+
 YOUR OWN COPY OF THE GAMES
 
 HalfCraft can play Half-Life 2 and Half-Life 2: Deathmatch from a copy in its own folder instead of
