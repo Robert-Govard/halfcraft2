@@ -40,8 +40,9 @@ FABRIC_API_URL = "https://cdn.modrinth.com/data/P7dR8mSH/versions/bNnaTiuM/fabri
 FABRIC_API_SHA512 = "ed6b2586d6fde11fde8472f5a527c51e99b67026e46f94d4bfd85e7e28ce5ee299173ee16ad576ceb51f39f98d30a811086a6deb1a86a524859cc16e12da109d"
 CACHE = REPO / ".cache/package"
 DIST = REPO / "dist"
-# the language launchers at the zip's top, from package\
-LAUNCHERS = ["HalfCraft EN.cmd", "HalfCraft RU.cmd"]
+# the .cmd files at the zip's top, from package\: the language launchers, and the one that copies steam's games into
+# HalfCraft's folder (HalfCraft.exe --copy-local)
+LAUNCHERS = ["HalfCraft EN.cmd", "HalfCraft RU.cmd", "HalfCraft copy games.cmd"]
 
 
 def gradle_property(name: str) -> str:
@@ -85,7 +86,7 @@ def copy_script(source: Path, target: Path) -> None:
 
 
 def copy_launchers(launcher: Path, stage: Path) -> None:
-    """HalfCraft.exe, and the .cmd files that start it in english or russian."""
+    """HalfCraft.exe, and the .cmd files that start it in english or russian or copy the games."""
     shutil.copy2(launcher, stage)
     for name in LAUNCHERS:
         copy_script(REPO / "package" / name, stage / name)

@@ -66,6 +66,24 @@ minecraft\Prism\instances\HalfCraft\.minecraft\saves\HalfCraft.
 Loading a Half-Life save rolls Minecraft's blocks and your inventory back to that save too.
 
 
+YOUR OWN COPY OF THE GAMES
+
+HalfCraft can play Half-Life 2 and Half-Life 2: Deathmatch from a copy in its own folder instead of
+Steam's install, so a Steam update to them can't change or break it:
+
+1. Run "HalfCraft copy games.cmd". It asks first, then copies Steam's Half-Life 2 (with the
+   episodes) and Half-Life 2: Deathmatch into local\ next to HalfCraft.exe. That takes as much
+   disk space as the games take in Steam.
+2. Start HalfCraft as usual. While local\Half-Life 2 is there, it plays from the copy only.
+
+To keep the copy on another drive, put these lines into HalfCraft.ini next to HalfCraft.exe
+before copying (a path with only English letters):
+   [launcher]
+   local_dir=D:\HalfCraft-games
+To play Steam's games again, delete the copy (and local_dir). Steam still has to run and be signed
+in to the account that owns the games: the game asks it, copy or not.
+
+
 UPDATING
 
 Unpack the new zip over this folder and overwrite. Your saves, your Minecraft account and the

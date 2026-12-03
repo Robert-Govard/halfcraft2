@@ -44,6 +44,12 @@ same with Skyrim and Minecraft.
 5. Wait for Minecraft to download and connect. The line at the top of the screen shows progress. Then start a
    New Game or load a save.
 
+**Your own copy of the games:** run `HalfCraft copy games.cmd` (or `HalfCraft.exe --copy-local`) to copy
+Steam's Half-Life 2 (with the episodes) and Half-Life 2: Deathmatch into `local\` next to `HalfCraft.exe`.
+While `local\Half-Life 2` is there, HalfCraft plays from that copy only, so a Steam update to the games can't
+break it. `local_dir=<folder>` under `[launcher]` in `HalfCraft.ini` puts the copy elsewhere; delete the copy to
+play Steam's games again. Steam still has to run and be signed in to the account that owns them.
+
 **Update:** unpack the new zip over the old folder. Your saves and Minecraft sign-in stay.
 **Uninstall:** delete the folder. Your Steam games aren't changed.
 
