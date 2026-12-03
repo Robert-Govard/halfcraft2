@@ -32,13 +32,19 @@ die() {
 	exit 1
 }
 
+# CrossOver, or its preview build, in /Applications or ~/Applications, else wherever spotlight knows it is
 BIN=
-for app in "/Applications/CrossOver.app" "$HOME/Applications/CrossOver.app"; do
-	if [ -x "$app/Contents/SharedSupport/CrossOver/bin/wine" ]; then
+while IFS= read -r app; do
+	if [ -n "$app" ] && [ -x "$app/Contents/SharedSupport/CrossOver/bin/wine" ]; then
 		BIN="$app/Contents/SharedSupport/CrossOver/bin"
 		break
 	fi
-done
+done < <(
+	for folder in /Applications "$HOME/Applications"; do
+		printf '%s\n' "$folder/CrossOver.app" "$folder/CrossOver Preview.app"
+	done
+	mdfind 'kMDItemCFBundleIdentifier == "com.codeweavers.CrossOver"' 2>/dev/null
+)
 [ -n "$BIN" ] || die "CrossOver isn't installed. Get it from https://www.codeweavers.com/crossover, start it once, then run this again." \
 	"CrossOver не установлен. Скачайте его с https://www.codeweavers.com/crossover, запустите один раз и снова запустите этот файл."
 [ -f "$HALFCRAFT/HalfCraft.exe" ] && [ -d "$HALFCRAFT/game-hl2dm" ] || die "This script has to stay in the mac folder of the unpacked HalfCraft zip." \

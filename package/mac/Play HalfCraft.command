@@ -7,13 +7,19 @@ set -uo pipefail
 
 BOTTLE="${HALFCRAFT_BOTTLE:-HalfCraft}"
 
+# CrossOver, or its preview build, in /Applications or ~/Applications, else wherever spotlight knows it is
 BIN=
-for app in "/Applications/CrossOver.app" "$HOME/Applications/CrossOver.app"; do
-	if [ -x "$app/Contents/SharedSupport/CrossOver/bin/wine" ]; then
+while IFS= read -r app; do
+	if [ -n "$app" ] && [ -x "$app/Contents/SharedSupport/CrossOver/bin/wine" ]; then
 		BIN="$app/Contents/SharedSupport/CrossOver/bin"
 		break
 	fi
-done
+done < <(
+	for folder in /Applications "$HOME/Applications"; do
+		printf '%s\n' "$folder/CrossOver.app" "$folder/CrossOver Preview.app"
+	done
+	mdfind 'kMDItemCFBundleIdentifier == "com.codeweavers.CrossOver"' 2>/dev/null
+)
 if [ -z "$BIN" ]; then
 	echo "CrossOver isn't installed / CrossOver не установлен: https://www.codeweavers.com/crossover" >&2
 	read -r -p "Enter..." _
