@@ -1,0 +1,43 @@
+//-----------------------------------------------------------------------------
+//	GAME_SHADER_DX9_HCSPIKE.VPC
+//
+//	HalfCraft's spike, not shipped (tools\build\spike_hl2_shader.py copies it into
+//	materialsystem\stdshaders): game_shader_dx9.dll with one shader under the stock
+//	name LightmappedGeneric (hc_spike_shader.cpp), to see whether half-life 2's own
+//	engine takes it over its own. game_shader_dx9_base.vpc's settings, without
+//	valve's example shaders and their shader compiles.
+//-----------------------------------------------------------------------------
+
+$Macro SRCDIR		"..\.."
+$Macro GAMENAME		"mod_episodic"
+$Macro OUTBINNAME	"game_shader_dx9"
+$Macro OUTBINDIR	"$SRCDIR\..\game\$GAMENAME\bin"
+
+$Include "$SRCDIR\vpc_scripts\source_dll_base.vpc"
+
+$Configuration
+{
+	$Compiler
+	{
+		$PreprocessorDefinitions		"$BASE;STDSHADER_DX9_DLL_EXPORT;FAST_MATERIALVAR_ACCESS;GAME_SHADER_DLL"
+	}
+
+	$Linker
+	{
+		$AdditionalDependencies			"$BASE version.lib winmm.lib"	[$WIN32]
+	}
+}
+
+$Project "HalfCraft spike shaders"
+{
+	$Folder	"Source Files"
+	{
+		$File	"hc_spike_shader.cpp"
+	}
+
+	$Folder "Link Libraries"
+	{
+		$Lib	mathlib
+		$Lib	shaderlib
+	}
+}

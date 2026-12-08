@@ -1,0 +1,40 @@
+name: Spike hl2 shader
+
+# a spike, not shipped (spike/* branches): game_shader_dx9.dll for half-life 2's own engine, a LightmappedGeneric
+# under the stock name, to see whether hl2.exe takes a mod's world shader over its own (tools/build/spike_hl2_shader.py)
+
+on:
+  push:
+    branches: ["spike/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: game_shader_dx9.dll for hl2
+    runs-on: windows-2025
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13.15"
+      - name: Build the spike's shader dll
+        run: python tools/build/spike_hl2_shader.py
+      - name: Build logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spike-logs
+          path: build/logs
+          retention-days: 7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hl2-shader-spike
+          path: build/spike/game_shader_dx9.dll
+          if-no-files-found: error
+          retention-days: 30
