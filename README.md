@@ -61,6 +61,12 @@ yourself: `--hl2-dir "<folder of hl2.exe>"` and `--hl2dm-dir "<folder of hl2mp_w
 a `.cmd`, or `hl2_dir=` and `hl2dm_dir=` in `HalfCraft.ini`; delete the copy to
 play Steam's games again. Steam still has to run and be signed in to the account that owns them.
 
+**Without Steam:** if your Half-Life 2 already runs on its own without Steam (open its `hl2.exe` directly to
+check), add `--no-steam` (or `no_steam=1` under `[launcher]` in `HalfCraft.ini`) and point HalfCraft at the
+games' folders as above. `--no-steam` only drops HalfCraft's own need for Steam; it can't make a Steam copy run
+without Steam, since that copy's engine still asks Steam itself. Minecraft still signs in through its Microsoft
+account in Prism Launcher, which has nothing to do with Steam.
+
 **Update:** unpack the new zip over the old folder. Your saves and Minecraft sign-in stay.
 **Uninstall:** delete the folder. Your Steam games aren't changed.
 

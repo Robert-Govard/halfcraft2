@@ -132,6 +132,32 @@ hl2dm_dir=D:\Games\Half-Life 2 Deathmatch
 **Порядок, откуда берётся каждая игра:** указанная папка (`--hl2-dir` / `hl2_dir`) → локальная копия → Steam.
 Чтобы вернуться к Steam, удалите строки `hl2_dir` / `hl2dm_dir` / `local_dir` и папку `local`.
 
+### Вариант В: совсем без Steam
+
+Если у вас есть **своя копия Half-Life 2, которая запускается сама, без Steam** (проверьте: откройте её `hl2.exe`
+напрямую — если игра идёт без Steam, подойдёт), можно запускать HalfCraft тоже без Steam.
+
+```
+"C:\Games\HalfCraft\HalfCraft RU.cmd" --no-steam --hl2-dir "D:\Games\Half-Life 2" --hl2dm-dir "D:\Games\Half-Life 2 Deathmatch"
+```
+
+Или один раз в `HalfCraft.ini`:
+
+```ini
+[launcher]
+no_steam=1
+hl2_dir=D:\Games\Half-Life 2
+hl2dm_dir=D:\Games\Half-Life 2 Deathmatch
+```
+
+- `--no-steam` только убирает требование Steam у самого HalfCraft. **Игру без Steam запускаете не вы и не мод — это
+  должна уметь сама ваша копия Half-Life 2.** Копию из Steam `--no-steam` работать без Steam не заставит: её движок
+  всё равно спросит Steam.
+- Папки с играми при `--no-steam` обязательны (`--hl2-dir` / `--hl2dm-dir` или `hl2_dir` / `hl2dm_dir`, либо
+  локальная копия): без Steam найти их больше неоткуда.
+- Deathmatch нужен, только чтобы копать стены. Без него укажите одну Half-Life 2 — мод запустится на её движке.
+- Minecraft по-прежнему входит через аккаунт Microsoft в Prism Launcher — это к Steam отношения не имеет.
+
 ## 6. Управление
 
 Клавиши Minecraft — как вы их настроили в Minecraft (WASD, мышь, E — инвентарь, 1–9, F5 — камера), плюс:
@@ -167,6 +193,7 @@ hl2dm_dir=D:\Games\Half-Life 2 Deathmatch
 | `--hl2-dir "<папка>"` | Half-Life 2 из этой папки (где `hl2.exe`) |
 | `--hl2dm-dir "<папка>"` | Half-Life 2: Deathmatch из этой папки (где `hl2mp_win64.exe`) |
 | `--copy-local` | скопировать игры из Steam в `local\` (то же, что `HalfCraft copy games.cmd`) |
+| `--no-steam` | не требовать и не запускать Steam (см. раздел 5): для Half-Life 2, которая работает сама, без Steam |
 | `--strings <файл>` | записать все тексты лаунчера в файл (для переводчиков) |
 | всё остальное | уходит в Half-Life 2: `-windowed`, `-w 1920 -h 1080`, `+map d1_canals_01`, ... |
 
@@ -179,6 +206,7 @@ hl2dm_dir=D:\Games\Half-Life 2 Deathmatch
 | `hl2_dir=` | папка Half-Life 2 |
 | `hl2dm_dir=` | папка Half-Life 2: Deathmatch |
 | `local_dir=` | где лежит локальная копия (по умолчанию `local\`) |
+| `no_steam=1` | не требовать и не запускать Steam (то же, что `--no-steam`; см. раздел 5) |
 | `deathmatch_declined=1` | вы отказались ставить Deathmatch (Shift при запуске спросит снова) |
 | `episodes_declined=1` | вы отказались ставить эпизоды |
 
@@ -202,6 +230,7 @@ hl2dm_dir=D:\Games\Half-Life 2 Deathmatch
 | «Minecraft isn't running» | выйдите и снова запустите HalfCraft |
 | «Only one instance of the game can be running» / «уже запущена» | закройте другие игры на Source |
 | «…указывает на папку без hl2.exe…» | в `--hl2-dir` / `hl2_dir` нужна папка, где лежит сам `hl2.exe` |
+| «Launcher Error: Failed to load the launcher DLL» / «…файлы игры неполные…» | в папке игры нет `bin\launcher.dll` (hl2) или `bin\x64\launcher.dll` (hl2dm). Копия `local\` неполная — запустите `HalfCraft copy games.cmd` заново или удалите `local`; своя папка — укажите всю папку игры; Steam — «Проверить целостность файлов игры» |
 | «…символы, которые Half-Life 2 не прочитает…» | перенесите HalfCraft или игру в путь из латинских букв |
 | «Вход в Steam не выполнен» | запустите Steam и войдите; без интернета — автономный режим |
 | Персонаж выглядит иначе | отпишитесь от аддонов Steam Workshop, которые заменяют персонажей |

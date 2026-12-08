@@ -35,6 +35,11 @@
 //                                     owns the game
 //   HalfCraft.exe --copy-local        copies steam's half-life 2 (with the episodes) and half-life 2: deathmatch into
 //                                     the local copy (below), after asking; starts nothing
+//   HalfCraft.exe --no-steam          steam is neither needed nor started (HalfCraft.ini's no_steam=1 does the same for
+//                                     good): for a half-life 2 that runs on its own, without steam. the games can't be
+//                                     found through steam then, so they must be given (--hl2-dir, --hl2dm-dir) or in the
+//                                     local copy. the engine itself has to start without steam: this only stops HalfCraft
+//                                     from requiring it, it doesn't make a steam copy run without steam
 //
 // the local copy: local\Half-Life 2 and local\Half-Life 2 Deathmatch next to it (or in the folder HalfCraft.ini's
 // local_dir names), laid out as in steamapps\common. whenever it has half-life 2, the games run from it, never from
@@ -83,6 +88,8 @@ namespace
 	constexpr wchar_t ENGINE_ARGUMENT[] = L"--engine";
 	constexpr wchar_t STRINGS_ARGUMENT[] = L"--strings";
 	constexpr wchar_t COPY_LOCAL_ARGUMENT[] = L"--copy-local";
+	constexpr wchar_t NO_STEAM_ARGUMENT[] = L"--no-steam";    // don't need or start steam: the games run without it (given/local)
+	constexpr wchar_t SETTINGS_NO_STEAM[] = L"no_steam";      // HalfCraft.ini's way to set --no-steam for good
 	constexpr wchar_t LOCAL_FOLDER[] = L"local";                // the local copy's folder next to HalfCraft.exe ...
 	constexpr wchar_t SETTINGS_LOCAL_DIR[] = L"local_dir";      // ... unless HalfCraft.ini names another
 	constexpr wchar_t GAMEINFO[] = L"gameinfo.txt";
@@ -117,14 +124,15 @@ namespace
 		const wchar_t* id;      // its name after --engine and in its mod folder's
 		SteamApp       app;     // the game it comes with
 		const wchar_t* exe;     // in that game's folder
+		const wchar_t* dll;     // the launcher dll exe loads from that game's folder: without it the engine can't start
 		Text           choice;  // what the player picks it by
 	};
 	// the engine question (shift) lists them in this order and preselects the first. deathmatch's goes first and
 	// runs whenever it's installed: it's the one with the shader dll that digs half-life's walls (and 64-bit, more
 	// memory). half-life 2's is always there: half-life 2 is the one game halfcraft always needs (its content)
 	constexpr Engine ENGINES[]{
-		{ L"hl2dm", DEATHMATCH, L"hl2mp_win64.exe", texts::HL2DM_CHOICE },
-		{ L"hl2", HALF_LIFE_2, L"hl2.exe", texts::HL2_CHOICE },
+		{ L"hl2dm", DEATHMATCH, L"hl2mp_win64.exe", L"bin\\x64\\launcher.dll", texts::HL2DM_CHOICE },
+		{ L"hl2", HALF_LIFE_2, L"hl2.exe", L"bin\\launcher.dll", texts::HL2_CHOICE },
 	};
 	constexpr const Engine* DEATHMATCH_ENGINE = &ENGINES[0];
 
@@ -211,6 +219,7 @@ namespace
 		std::wstring              game_dirs[std::size(ENGINES)];  // each engine's --<id>-dir (game_dir_argument), the last one given
 		std::vector<std::wstring> others;                         // the rest, their quotes taken out
 		std::wstring              for_engine;                     // the rest as written
+		bool                      no_steam = false;              // --no-steam: don't need or start steam (games run without it)
 	};
 
 	/// --<id>-dir, the argument that says where an engine's game is: --hl2-dir, --hl2dm-dir.
@@ -252,6 +261,12 @@ namespace
 				value = nullptr;
 				kept = at;
 				continue;
+			}
+			if (text == NO_STEAM_ARGUMENT) {
+				arguments.no_steam = true;
+				arguments.for_engine += line.substr(kept, begin - kept);  // cut from the engine's line, like --engine
+				kept = at;
+				continue;  // a flag, no value: not the engine's and not in others
 			}
 			if (text == ENGINE_ARGUMENT) {
 				value = &arguments.engines.emplace_back();
@@ -810,6 +825,9 @@ namespace
 		// each game where it's given, else in the local copy, else steam's (Games)
 		Games          games;
 		const fs::path settings = here / SETTINGS_FILE;
+		// --no-steam (or HalfCraft.ini's no_steam): steam is neither needed nor started. the games then must be given
+		// (--hl2-dir, --hl2dm-dir, HalfCraft.ini) or in the local copy, and must run without steam themselves
+		const bool no_steam = arguments.no_steam || ::GetPrivateProfileIntW(SETTINGS_SECTION, SETTINGS_NO_STEAM, 0, settings.c_str()) != 0;
 		const auto [local, local_named] = local_dir(here);
 		std::error_code ec;
 		for (std::size_t i = 0; i < std::size(ENGINES); ++i) {
@@ -840,13 +858,20 @@ namespace
 		if (local_named && games.dir(HALF_LIFE_2).empty()) {
 			return fail(say(texts::NO_LOCAL_COPY, { local.wstring() }));
 		}
-		const std::wstring steam = registry_string(STEAM_KEY, L"SteamPath");
-		if (!steam.empty()) {
+		const std::wstring steam = no_steam ? std::wstring() : registry_string(STEAM_KEY, L"SteamPath");
+		if (no_steam) {
+			if (games.steams()) {  // nowhere to find the games without steam: they have to be given or in the local copy
+				return fail(say(texts::NO_STEAM_NEEDS_FOLDER));
+			}
+		} else if (!steam.empty()) {
 			games.libraries = steam_libraries(steam);
 		} else if (games.steams()) {
 			return fail(say(texts::NO_STEAM));
 		}
 		if (games.dir(HALF_LIFE_2).empty()) {
+			if (no_steam) {
+				return fail(say(texts::NO_STEAM_NEEDS_FOLDER));
+			}
 			if (ask(say(texts::NO_HALF_LIFE_2))) {
 				::ShellExecuteW(nullptr, L"open", (L"steam://install/" + std::to_wstring(HALF_LIFE_2.id)).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 			}
@@ -877,8 +902,13 @@ namespace
 		if (!fs::exists(exe, ec)) {
 			return fail(say(texts::MISSING_ENGINE_EXE, { engine->app.name, engine->exe }));
 		}
+		// a game folder with its exe but not the rest (a local copy cut short, a folder given that has only the exe):
+		// the engine would stop at valve's "failed to load the launcher dll", which says nothing of where or why
+		if (!fs::exists(exe.parent_path() / engine->dll, ec)) {
+			return fail(say(texts::INCOMPLETE_GAME_FOLDER, { engine->app.name, exe.parent_path().wstring(), engine->dll }));
+		}
 
-		if (!ensure_steam()) {
+		if (!no_steam && !ensure_steam()) {
 			return 1;
 		}
 		pass_link_on(*link);
