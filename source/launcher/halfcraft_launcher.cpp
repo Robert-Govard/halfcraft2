@@ -40,6 +40,16 @@
 //                                     found through steam then, so they must be given (--hl2-dir, --hl2dm-dir) or in the
 //                                     local copy. the engine itself has to start without steam: this only stops HalfCraft
 //                                     from requiring it, it doesn't make a steam copy run without steam
+//   HalfCraft.exe --prism <path>      minecraft through the player's own prism launcher (prismlauncher.exe, or the folder
+//                                     it's in; HalfCraft.ini's prism= says the same when it isn't given) instead of the
+//                                     bundled one: below, own prism
+//
+// own prism: its "HalfCraft" instance is started (--launch HalfCraft) and half-life only once that minecraft runs, so
+// client.dll, which starts the bundled prism when no minecraft is there, finds it running. the instance is in the
+// prism's instances folder: its data folder's (the exe's own with a portable.txt beside it, else %APPDATA%\PrismLauncher,
+// or HalfCraft.ini's prism_data) prismlauncher.cfg's InstanceDir. without one HalfCraft offers to copy the bundled
+// instance there; with one it brings the instance's mods and versions (mmc-pack.json) up to the bundle's, which
+// client.dll and server.dll speak to, and leaves the rest (instance.cfg, the world) as the player has it.
 //
 // the local copy: local\Half-Life 2 and local\Half-Life 2 Deathmatch next to it (or in the folder HalfCraft.ini's
 // local_dir names), laid out as in steamapps\common. whenever it has half-life 2, the games run from it, never from
@@ -90,6 +100,11 @@ namespace
 	constexpr wchar_t COPY_LOCAL_ARGUMENT[] = L"--copy-local";
 	constexpr wchar_t NO_STEAM_ARGUMENT[] = L"--no-steam";    // don't need or start steam: the games run without it (given/local)
 	constexpr wchar_t SETTINGS_NO_STEAM[] = L"no_steam";      // HalfCraft.ini's way to set --no-steam for good
+	constexpr wchar_t PRISM_ARGUMENT[] = L"--prism";          // the player's own prism launcher (own prism, above)
+	constexpr wchar_t SETTINGS_PRISM[] = L"prism";            // ... or HalfCraft.ini's
+	constexpr wchar_t SETTINGS_PRISM_DATA[] = L"prism_data";  // its data folder, when HalfCraft can't tell it
+	constexpr wchar_t PRISM_EXE[] = L"prismlauncher.exe";
+	constexpr wchar_t PRISM_INSTANCE[] = L"HalfCraft";        // halfcraft::prism's: the instance the bundle ships
 	constexpr wchar_t LOCAL_FOLDER[] = L"local";                // the local copy's folder next to HalfCraft.exe ...
 	constexpr wchar_t SETTINGS_LOCAL_DIR[] = L"local_dir";      // ... unless HalfCraft.ini names another
 	constexpr wchar_t GAMEINFO[] = L"gameinfo.txt";
@@ -102,6 +117,11 @@ namespace
 	constexpr wchar_t STEAM_PROCESS_KEY[] = L"Software\\Valve\\Steam\\ActiveProcess";
 	constexpr auto    STEAM_SIGN_IN_WAIT = 3min;
 	constexpr auto    OLD_MINECRAFT_WAIT = 30s;  // the last game's minecraft saves and quits within a few seconds
+	constexpr auto    OWN_PRISM_WAIT = 15min;    // an own prism's minecraft up: a first start downloads minecraft and java
+	constexpr auto    OWN_PRISM_GONE = 60s;      // neither that prism nor its minecraft for this long: it isn't coming
+
+	// what of the bundled instance is HalfCraft's: brought up to the bundle's in an own prism's instance each start
+	constexpr const wchar_t* PRISM_INSTANCE_FILES[]{ L"mmc-pack.json", L".minecraft\\mods\\halfcraft.jar", L".minecraft\\mods\\fabric-api.jar" };
 
 	struct SteamApp
 	{
@@ -220,6 +240,7 @@ namespace
 		std::vector<std::wstring> others;                         // the rest, their quotes taken out
 		std::wstring              for_engine;                     // the rest as written
 		bool                      no_steam = false;              // --no-steam: don't need or start steam (games run without it)
+		std::wstring              prism;                          // --prism's path, the last one given
 	};
 
 	/// --<id>-dir, the argument that says where an engine's game is: --hl2-dir, --hl2dm-dir.
@@ -235,7 +256,8 @@ namespace
 	}
 
 	/// a command line's arguments, split at spaces and tabs outside "quotes". what goes on to the engine is the line
-	/// itself with each of HalfCraft.exe's own (--engine, --hl2-dir, --hl2dm-dir) and the argument after it cut out.
+	/// itself with each of HalfCraft.exe's own (--engine, --hl2-dir, --hl2dm-dir, --prism) and the argument after it cut out,
+	/// and --no-steam.
 	Arguments split_arguments(const std::wstring& line)
 	{
 		const auto    blank = [&](std::size_t at) { return line[at] == L' ' || line[at] == L'\t'; };
@@ -270,6 +292,9 @@ namespace
 			}
 			if (text == ENGINE_ARGUMENT) {
 				value = &arguments.engines.emplace_back();
+			}
+			if (text == PRISM_ARGUMENT) {
+				value = &arguments.prism;
 			}
 			for (std::size_t i = 0; i < std::size(ENGINES); ++i) {
 				if (text == game_dir_argument(ENGINES[i])) {
@@ -492,6 +517,207 @@ namespace
 		while (!halfcraft::prism::signed_in(bundle) && !halfcraft::prism::minecraft_running(link)) {
 			if (!halfcraft::prism::launcher_running(bundle) && !halfcraft::prism::minecraft_running(link)) {
 				tell(say(texts::NO_ACCOUNT), MB_ICONWARNING);
+				return false;
+			}
+			std::this_thread::sleep_for(500ms);
+		}
+		return true;
+	}
+
+	/// windows' text for an error code, in its language.
+	std::wstring system_error(DWORD code)
+	{
+		wchar_t*     text = nullptr;
+		const DWORD  length = ::FormatMessageW(FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, code, 0,
+			reinterpret_cast<wchar_t*>(&text), 0, nullptr);
+		std::wstring result = length ? std::wstring(text, length) : L"error " + std::to_wstring(code);
+		::LocalFree(text);
+		while (!result.empty() && (result.back() == L'\n' || result.back() == L'\r' || result.back() == L'.')) {
+			result.pop_back();
+		}
+		return result;
+	}
+
+	/// a HalfCraft.ini value under [launcher], or empty.
+	std::wstring ini_value(const fs::path& settings, const wchar_t* key)
+	{
+		wchar_t value[MAX_PATH * 2]{};
+		::GetPrivateProfileStringW(SETTINGS_SECTION, key, L"", value, static_cast<DWORD>(std::size(value)), settings.c_str());
+		return value;
+	}
+
+	/// the player's own prism launcher (own prism, at the top).
+	struct OwnPrism
+	{
+		fs::path exe;        // empty: the bundled prism
+		fs::path instances;  // its instances folder, or empty when HalfCraft can't tell where its data is
+	};
+
+	/// --prism's path, else HalfCraft.ini's prism: prismlauncher.exe or the folder it's in (a relative one is HalfCraft's
+	/// folder's). its instances folder is InstanceDir (instances when unset) in its data folder's prismlauncher.cfg; the
+	/// data folder is HalfCraft.ini's prism_data, else the exe's own with a portable.txt beside it, else (for a
+	/// prismlauncher.exe) %APPDATA%\PrismLauncher, where an installed prism keeps it.
+	/// @param own - the own prism, left empty when none is given
+	/// @return false, said, for one given that isn't there
+	bool find_own_prism(const Arguments& arguments, const fs::path& here, const fs::path& settings, OwnPrism& own)
+	{
+		std::wstring given = arguments.prism;
+		std::wstring given_by = PRISM_ARGUMENT;
+		if (given.empty()) {
+			given = ini_value(settings, SETTINGS_PRISM);
+			given_by = std::wstring(SETTINGS_FILE) + L": " + SETTINGS_PRISM;
+		}
+		if (given.empty()) {
+			return true;
+		}
+		std::error_code ec;
+		const fs::path  path = (here / given).lexically_normal();  // an absolute one replaces here
+		const fs::path  exe = fs::is_directory(path, ec) ? path / PRISM_EXE : path;
+		if (!fs::is_regular_file(exe, ec)) {
+			fail(say(texts::PRISM_NOT_FOUND, { path.wstring(), given_by }));
+			return false;
+		}
+		own.exe = exe;
+
+		fs::path data;
+		if (const std::wstring named = ini_value(settings, SETTINGS_PRISM_DATA); !named.empty()) {
+			data = (here / named).lexically_normal();
+		} else if (fs::exists(exe.parent_path() / L"portable.txt", ec)) {
+			data = exe.parent_path();
+		} else if (_wcsicmp(exe.filename().c_str(), PRISM_EXE) == 0) {
+			wchar_t     appdata[MAX_PATH * 2]{};
+			const DWORD length = ::GetEnvironmentVariableW(L"APPDATA", appdata, static_cast<DWORD>(std::size(appdata)));
+			if (length > 0 && length < std::size(appdata)) {
+				data = fs::path(appdata) / L"PrismLauncher";
+			}
+		}
+		if (!data.empty() && fs::is_directory(data, ec)) {
+			wchar_t instances[MAX_PATH * 2]{};
+			::GetPrivateProfileStringW(L"General", L"InstanceDir", L"instances", instances, static_cast<DWORD>(std::size(instances)), (data / L"prismlauncher.cfg").c_str());
+			own.instances = (data / instances).lexically_normal();  // an absolute one replaces data
+		}
+		return true;
+	}
+
+	/// the own prism's HalfCraft instance with the bundle's mods and versions (PRISM_INSTANCE_FILES), which client.dll and
+	/// server.dll speak to: the bundled instance is copied there whole when it has none, after asking. the rest of one
+	/// there (instance.cfg, the world) stays the player's. with no instances folder known, prism itself says if it's missing.
+	/// @param bundle - the bundled minecraft (halfcraft::prism::find_bundle), or empty
+	/// @return false, said, when there's none and none can be copied, or a copy failed; false unsaid when the player said no
+	bool ready_instance(const OwnPrism& own, const fs::path& bundle)
+	{
+		if (own.instances.empty()) {
+			return true;
+		}
+		std::error_code ec;
+		const fs::path  instance = own.instances / PRISM_INSTANCE;
+		const fs::path  shipped = bundle / L"Prism" / L"instances" / PRISM_INSTANCE;
+		const bool      has_shipped = !bundle.empty() && fs::exists(shipped / L"instance.cfg", ec);
+		if (!fs::exists(instance / L"instance.cfg", ec)) {
+			if (!has_shipped) {
+				fail(say(texts::PRISM_NO_INSTANCE, { own.instances.wstring() }));
+				return false;
+			}
+			if (!ask(say(texts::PRISM_COPY_INSTANCE, { instance.wstring() }))) {
+				return false;
+			}
+			fs::create_directories(instance, ec);
+			if (!ec) {
+				fs::copy(shipped, instance, fs::copy_options::recursive | fs::copy_options::overwrite_existing, ec);
+			}
+			if (ec) {
+				fail(say(texts::PRISM_COPY_FAILED, { instance.wstring(), system_error(static_cast<DWORD>(ec.value())) }));
+				return false;
+			}
+			return true;
+		}
+		if (!has_shipped) {
+			return true;
+		}
+		for (const wchar_t* file : PRISM_INSTANCE_FILES) {
+			fs::create_directories((instance / file).parent_path(), ec);
+			if (!ec) {
+				fs::copy_file(shipped / file, instance / file, fs::copy_options::overwrite_existing, ec);
+			}
+			if (ec) {
+				fail(say(texts::PRISM_COPY_FAILED, { (instance / file).wstring(), system_error(static_cast<DWORD>(ec.value())) }));
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/// a process started from this exe is running.
+	bool running_from(const fs::path& exe)
+	{
+		HANDLE snapshot = ::CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+		if (snapshot == INVALID_HANDLE_VALUE) {
+			return false;
+		}
+		const std::wstring name = exe.filename().wstring();
+		bool               found = false;
+		PROCESSENTRY32W    entry{ sizeof(entry) };
+		for (BOOL more = ::Process32FirstW(snapshot, &entry); more && !found; more = ::Process32NextW(snapshot, &entry)) {
+			if (_wcsicmp(entry.szExeFile, name.c_str()) != 0) {
+				continue;
+			}
+			HANDLE process = ::OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, entry.th32ProcessID);
+			if (!process) {
+				continue;
+			}
+			wchar_t         image[MAX_PATH * 2];
+			DWORD           length = static_cast<DWORD>(std::size(image));
+			std::error_code ec;
+			found = ::QueryFullProcessImageNameW(process, 0, image, &length) && fs::equivalent(fs::path(std::wstring(image, length)), exe, ec);
+			::CloseHandle(process);
+		}
+		::CloseHandle(snapshot);
+		return found;
+	}
+
+	/// minecraft running on the game's link from the own prism's HalfCraft instance (ready_instance), started unless one
+	/// runs already, and waited for: client.dll starts the bundled prism when it finds no minecraft, so half-life starts
+	/// only once this one runs. the wait gives up when neither that prism nor minecraft has been seen for OWN_PRISM_GONE
+	/// (a prism set to close after launching goes before minecraft is up), or after OWN_PRISM_WAIT.
+	bool ensure_own_minecraft(const OwnPrism& own, const fs::path& game, const halfcraft::LinkNames& link)
+	{
+		// one running now is most likely the last game's on its way out: wait for it, then start a new one
+		auto give_up = std::chrono::steady_clock::now() + OLD_MINECRAFT_WAIT;
+		while (halfcraft::prism::minecraft_running(link) && std::chrono::steady_clock::now() < give_up) {
+			std::this_thread::sleep_for(500ms);
+		}
+		if (halfcraft::prism::minecraft_running(link)) {
+			return true;  // it stays: it connects to this game instead
+		}
+		if (!ready_instance(own, halfcraft::prism::find_bundle(game))) {
+			return false;
+		}
+
+		std::wstring        command = L"\"" + own.exe.wstring() + L"\" --launch " + PRISM_INSTANCE;
+		const fs::path      dir = own.exe.parent_path();
+		STARTUPINFOW        startup{ sizeof(startup) };
+		PROCESS_INFORMATION process{};
+		// out of whatever job this runs in, as halfcraft::prism::start does: half-life closing mustn't take minecraft down
+		BOOL started = ::CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE, CREATE_BREAKAWAY_FROM_JOB, nullptr, dir.c_str(), &startup, &process);
+		if (!started && ::GetLastError() == ERROR_ACCESS_DENIED) {
+			started = ::CreateProcessW(nullptr, command.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &startup, &process);
+		}
+		if (!started) {
+			fail(say(texts::MINECRAFT_WONT_START, { own.exe.wstring() + L": " + system_error(::GetLastError()) }));
+			return false;
+		}
+		::CloseHandle(process.hThread);
+		::CloseHandle(process.hProcess);
+
+		give_up = std::chrono::steady_clock::now() + OWN_PRISM_WAIT;
+		auto last_seen = std::chrono::steady_clock::now();
+		while (!halfcraft::prism::minecraft_running(link)) {
+			const auto now = std::chrono::steady_clock::now();
+			if (running_from(own.exe)) {
+				last_seen = now;
+			}
+			if (now > give_up || now - last_seen > OWN_PRISM_GONE) {
+				fail(say(texts::OWN_PRISM_NO_MINECRAFT, { own.exe.wstring(), PRISM_INSTANCE }));
 				return false;
 			}
 			std::this_thread::sleep_for(500ms);
@@ -828,6 +1054,10 @@ namespace
 		// --no-steam (or HalfCraft.ini's no_steam): steam is neither needed nor started. the games then must be given
 		// (--hl2-dir, --hl2dm-dir, HalfCraft.ini) or in the local copy, and must run without steam themselves
 		const bool no_steam = arguments.no_steam || ::GetPrivateProfileIntW(SETTINGS_SECTION, SETTINGS_NO_STEAM, 0, settings.c_str()) != 0;
+		OwnPrism   own_prism;  // checked now, before anything starts
+		if (!find_own_prism(arguments, here, settings, own_prism)) {
+			return 1;
+		}
 		const auto [local, local_named] = local_dir(here);
 		std::error_code ec;
 		for (std::size_t i = 0; i < std::size(ENGINES); ++i) {
@@ -912,7 +1142,7 @@ namespace
 			return 1;
 		}
 		pass_link_on(*link);
-		if (!ensure_minecraft(game, *link)) {
+		if (!(own_prism.exe.empty() ? ensure_minecraft(game, *link) : ensure_own_minecraft(own_prism, game, *link))) {
 			return 1;
 		}
 

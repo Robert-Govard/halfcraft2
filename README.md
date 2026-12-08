@@ -67,6 +67,12 @@ games' folders as above. `--no-steam` only drops HalfCraft's own need for Steam;
 without Steam, since that copy's engine still asks Steam itself. Minecraft still signs in through its Microsoft
 account in Prism Launcher, which has nothing to do with Steam.
 
+**Your own Prism Launcher:** add `--prism "<prismlauncher.exe or its folder>"` (or `prism=` under `[launcher]` in
+`HalfCraft.ini`) to start Minecraft through it instead of the bundled one. HalfCraft uses its `HalfCraft` instance,
+offers to copy its own there when there's none, and brings that instance's mod and versions up to its own each start.
+`prism_data=` names the Prism's data folder when HalfCraft can't find it (portable: the exe's folder; installed:
+`%APPDATA%\PrismLauncher`).
+
 **Update:** unpack the new zip over the old folder. Your saves and Minecraft sign-in stay.
 **Uninstall:** delete the folder. Your Steam games aren't changed.
 

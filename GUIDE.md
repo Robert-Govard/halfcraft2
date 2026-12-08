@@ -73,6 +73,34 @@ Steam, куплена ли игра. Если интернета нет, вой�
 "C:\Games\HalfCraft\HalfCraft RU.cmd" -windowed -w 1920 -h 1080
 ```
 
+### Свой Prism Launcher
+
+По умолчанию HalfCraft запускает Minecraft через Prism Launcher из своей папки `minecraft\`. Если у вас свой Prism
+(или его сборка), укажите путь к нему — к `prismlauncher.exe` или к папке, где он лежит:
+
+```
+"C:\Games\HalfCraft\HalfCraft RU.cmd" --prism "D:\Apps\PrismLauncher"
+```
+
+Или один раз в `HalfCraft.ini`:
+
+```ini
+[launcher]
+prism=D:\Apps\PrismLauncher
+```
+
+- Minecraft запускается из экземпляра **`HalfCraft`** вашего Prism. Если его там нет, HalfCraft предложит скопировать
+  свой (мод HalfCraft, нужные версии Minecraft и Fabric); ваши другие экземпляры не трогаются.
+- При каждом запуске HalfCraft обновляет в этом экземпляре мод и версии (`mmc-pack.json`, `halfcraft.jar`,
+  `fabric-api.jar`) до своих: мод должен совпадать с Half-Life-частью HalfCraft. Настройки экземпляра, память и мир
+  остаются вашими.
+- Вход в аккаунт — в вашем Prism, как обычно. Half-Life 2 запускается, только когда Minecraft уже запустился.
+- Папку данных Prism HalfCraft находит сам: у портативного Prism (рядом с exe лежит `portable.txt`) — его папка, у
+  установленного — `%APPDATA%\PrismLauncher`. Если у вашей сборки она в другом месте, укажите её строкой
+  `prism_data=` в `HalfCraft.ini`.
+- Если Minecraft вылетит прямо во время игры, Half-Life перезапустит его уже через встроенный Prism из `minecraft\`
+  (это делает сама игра, и в этой версии это не изменить). Проще всего выйти и снова запустить HalfCraft.
+
 ## 4. Движки: hl2dm и hl2
 
 HalfCraft работает на одном из двух движков. Сохранения у них разные.
@@ -194,6 +222,7 @@ hl2dm_dir=D:\Games\Half-Life 2 Deathmatch
 | `--hl2dm-dir "<папка>"` | Half-Life 2: Deathmatch из этой папки (где `hl2mp_win64.exe`) |
 | `--copy-local` | скопировать игры из Steam в `local\` (то же, что `HalfCraft copy games.cmd`) |
 | `--no-steam` | не требовать и не запускать Steam (см. раздел 5): для Half-Life 2, которая работает сама, без Steam |
+| `--prism "<путь>"` | свой Prism Launcher: `prismlauncher.exe` или папка с ним (см. раздел 3) |
 | `--strings <файл>` | записать все тексты лаунчера в файл (для переводчиков) |
 | всё остальное | уходит в Half-Life 2: `-windowed`, `-w 1920 -h 1080`, `+map d1_canals_01`, ... |
 
@@ -207,6 +236,8 @@ hl2dm_dir=D:\Games\Half-Life 2 Deathmatch
 | `hl2dm_dir=` | папка Half-Life 2: Deathmatch |
 | `local_dir=` | где лежит локальная копия (по умолчанию `local\`) |
 | `no_steam=1` | не требовать и не запускать Steam (то же, что `--no-steam`; см. раздел 5) |
+| `prism=` | свой Prism Launcher (то же, что `--prism`; см. раздел 3) |
+| `prism_data=` | папка данных своего Prism, если HalfCraft не находит её сам |
 | `deathmatch_declined=1` | вы отказались ставить Deathmatch (Shift при запуске спросит снова) |
 | `episodes_declined=1` | вы отказались ставить эпизоды |
 

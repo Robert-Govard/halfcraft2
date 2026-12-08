@@ -206,6 +206,39 @@ namespace halfcraft::launcher
 			L"или строками hl2_dir и hl2dm_dir в HalfCraft.ini.\n\n"
 			L"Сама игра должна запускаться без Steam: сначала проверьте это, открыв её exe напрямую."
 		};
+		// {0}: the path given, {1}: what gave it (--prism, HalfCraft.ini: prism)
+		constexpr Text PRISM_NOT_FOUND{
+			L"{1} names a Prism Launcher that isn't there:\n{0}\n\nGive prismlauncher.exe, or the folder it's in.",
+			L"{1} указывает на Prism Launcher, которого там нет:\n{0}\n\nУкажите prismlauncher.exe или папку, в которой он лежит."
+		};
+		// {0}: the instance folder it would be copied to
+		constexpr Text PRISM_COPY_INSTANCE{
+			L"Your Prism Launcher has no HalfCraft instance yet. Copy HalfCraft's into it?\n{0}\n\n"
+			L"It has the HalfCraft mod and the Minecraft and Fabric versions it needs. Your other instances stay as they are.",
+			L"В вашем Prism Launcher ещё нет экземпляра HalfCraft. Скопировать в него экземпляр HalfCraft?\n{0}\n\n"
+			L"В нём мод HalfCraft и нужные ему версии Minecraft и Fabric. Другие ваши экземпляры не изменятся."
+		};
+		// {0}: the prism's instances folder
+		constexpr Text PRISM_NO_INSTANCE{
+			L"Your Prism Launcher has no HalfCraft instance in\n{0}\n\nand HalfCraft has none of its own to copy there: its minecraft folder is "
+			L"missing. Unpack the whole HalfCraft zip again.",
+			L"В вашем Prism Launcher нет экземпляра HalfCraft в папке\n{0}\n\nа скопировать туда нечего: рядом с HalfCraft.exe нет папки minecraft. "
+			L"Распакуйте весь архив HalfCraft заново."
+		};
+		// {0}: the instance folder or file, {1}: why it failed
+		constexpr Text PRISM_COPY_FAILED{
+			L"Couldn't put HalfCraft's Minecraft files into your Prism Launcher's instance:\n{0}\n\n{1}",
+			L"Не удалось положить файлы Minecraft для HalfCraft в экземпляр вашего Prism Launcher:\n{0}\n\n{1}"
+		};
+		// {0}: the prism's exe, {1}: the instance's name
+		constexpr Text OWN_PRISM_NO_MINECRAFT{
+			L"Prism Launcher didn't start Minecraft from its {1} instance:\n{0}\n\n"
+			L"Check in Prism that an instance named {1} is there and an account is signed in. If your Prism keeps its data where "
+			L"HalfCraft can't find it, name that folder with prism_data= under [launcher] in HalfCraft.ini.",
+			L"Prism Launcher не запустил Minecraft из экземпляра {1}:\n{0}\n\n"
+			L"Проверьте в Prism, что экземпляр с именем {1} есть и вход в аккаунт выполнен. Если ваш Prism хранит данные там, где "
+			L"HalfCraft их не находит, укажите эту папку строкой prism_data= в разделе [launcher] файла HalfCraft.ini."
+		};
 
 		/// every text above, for HalfCraft.exe --strings
 		constexpr const Text* ALL[]{
@@ -240,6 +273,11 @@ namespace halfcraft::launcher
 			&COPY_LOCAL_FAILED,
 			&COPY_LOCAL_DONE,
 			&NO_STEAM_NEEDS_FOLDER,
+			&PRISM_NOT_FOUND,
+			&PRISM_COPY_INSTANCE,
+			&PRISM_NO_INSTANCE,
+			&PRISM_COPY_FAILED,
+			&OWN_PRISM_NO_MINECRAFT,
 		};
 	}
 }
