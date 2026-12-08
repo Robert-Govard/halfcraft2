@@ -50,6 +50,18 @@ public abstract class ServerExplosionMixin {
 	// the ray being stepped (its direction) and how far it gets before Half-Life's geometry
 	@Unique
 	private double halfcraft$rayX = Double.NaN, halfcraft$rayY, halfcraft$rayZ, halfcraft$rayReach;
+	// where the block rays are measured from: the centre, out of Half-Life's geometry (BlastRays.origin)
+	@Unique
+	private Vec3 halfcraft$origin = Vec3.ZERO;
+
+	/** The explosion's centre, moved out of Half-Life's geometry if it is in it (TNT lit sunk into a floor). */
+	@Unique
+	private static Vec3 halfcraft$originOf(Vec3 center) {
+		BlockPos cell = BlockPos.containing(center);
+		double[] o = BlastRays.origin(HostCollision.layersAt(cell.getX(), cell.getY(), cell.getZ()), cell.getX(), cell.getY(), cell.getZ(), center.x,
+			center.y, center.z);
+		return new Vec3(o[0], o[1], o[2]);
+	}
 
 	@Inject(method = "calculateExplodedPositions", at = @At("HEAD"))
 	private void halfcraft$gatherHostTris(CallbackInfoReturnable<List<BlockPos>> cir) {
@@ -59,7 +71,9 @@ public abstract class ServerExplosionMixin {
 		if (!HostNav.inMirror(self.level())) {
 			return;
 		}
-		HostCollision.trianglesNear(new AABB(self.center(), self.center()).inflate(self.radius() * HALFCRAFT$RAY_REACH_RADII), this.halfcraft$tris);
+		this.halfcraft$origin = halfcraft$originOf(self.center());
+		HostCollision.trianglesNear(new AABB(this.halfcraft$origin, this.halfcraft$origin).inflate(self.radius() * HALFCRAFT$RAY_REACH_RADII),
+			this.halfcraft$tris);
 	}
 
 	@Inject(method = "calculateExplodedPositions", at = @At("RETURN"))
@@ -81,15 +95,16 @@ public abstract class ServerExplosionMixin {
 		if (this.halfcraft$tris.isEmpty()) {
 			return true;
 		}
-		Vec3 center = ((ServerExplosion) (Object) this).center();
+		Vec3 origin = this.halfcraft$origin;
 		if (xd != this.halfcraft$rayX || yd != this.halfcraft$rayY || zd != this.halfcraft$rayZ) {
 			this.halfcraft$rayX = xd;
 			this.halfcraft$rayY = yd;
 			this.halfcraft$rayZ = zd;
 			double max = ((ServerExplosion) (Object) this).radius() * HALFCRAFT$RAY_REACH_RADII;
-			this.halfcraft$rayReach = BlastRays.reach(this.halfcraft$tris, center.x, center.y, center.z, xd, yd, zd, max);
+			this.halfcraft$rayReach = BlastRays.reach(this.halfcraft$tris, origin.x, origin.y, origin.z, xd, yd, zd, max);
 		}
-		double dx = xp - center.x, dy = yp - center.y, dz = zp - center.z;
+		// vanilla steps the ray from the centre itself: a centre under a floor is still in the cell it lies in
+		double dx = xp - origin.x, dy = yp - origin.y, dz = zp - origin.z;
 		return dx * dx + dy * dy + dz * dz <= this.halfcraft$rayReach * this.halfcraft$rayReach;
 	}
 
@@ -104,7 +119,7 @@ public abstract class ServerExplosionMixin {
 			return vanilla;
 		}
 		// vanilla casts from the body's point to the explosion's centre
-		Vec3 body = context.getFrom(), center = context.getTo();
+		Vec3 body = context.getFrom(), center = halfcraft$originOf(context.getTo());
 		List<HostTri> tris = HALFCRAFT$SEEN_TRIS.get();
 		tris.clear();
 		HostCollision.trianglesNear(new AABB(body, center).inflate(BlastRays.LIFT + 0.01), tris);
@@ -121,7 +136,8 @@ public abstract class ServerExplosionMixin {
 		if (!HostLink.active() || HostBlasts.isWindBurst(self) || HostBlockDamage.blasting() || !HostNav.inMirror(self.level())) {
 			return;
 		}
-		var center = self.center();
+		// Half-Life's blast too goes off where this one looks from, not inside its floor
+		Vec3 center = halfcraft$originOf(self.center());
 		HostLink.pushEvent(Proto.EV_EXPLOSION, 0, (float) center.x, (float) center.y, (float) center.z, self.radius(), 0, 0, HostBlasts.culpritId(self));
 	}
 }

@@ -1,6 +1,7 @@
 package dev.halfcraft.world;
 
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Minecraft's explosions against Half-Life's collision triangles (pure math, like {@link HostRay}):
@@ -17,6 +18,50 @@ public final class BlastRays {
 	public static final double LIFT = 0.05;
 	/** Triangles this close to the body's end of a ray don't hide it: its feet stand on them. */
 	public static final double BODY_MARGIN = 0.05;
+	/** A cell's occupancy is 8 x 8 x 8 eighths (HostCollision.layersAt: layer y, bit z * 8 + x). */
+	private static final int EIGHTHS = 8;
+
+	/**
+	 * Where an explosion looks from: its centre, or, when that is inside Half-Life's geometry, the middle
+	 * of the nearest open eighth of its cell. A block placed on a Half-Life floor sinks into it
+	 * ({@link HostRay#placementCell}), and TNT lit there goes off at the bottom of its cell, under the
+	 * floor's surface: every ray would start behind the floor, and the blast would break nothing.
+	 *
+	 * @param layers - the centre's cell's occupancy (HostCollision.layersAt), or null: no geometry there
+	 * @return {x, y, z}
+	 */
+	public static double[] origin(long @Nullable [] layers, int cellX, int cellY, int cellZ, double cx, double cy, double cz) {
+		double[] centre = { cx, cy, cz };
+		if (layers == null || !solid(layers, eighth(cx - cellX), eighth(cy - cellY), eighth(cz - cellZ))) {
+			return centre;
+		}
+		double best = Double.POSITIVE_INFINITY;
+		double[] out = centre;
+		for (int y = 0; y < EIGHTHS; y++) {
+			for (int z = 0; z < EIGHTHS; z++) {
+				for (int x = 0; x < EIGHTHS; x++) {
+					if (solid(layers, x, y, z)) {
+						continue;
+					}
+					double ox = cellX + (x + 0.5) / EIGHTHS, oy = cellY + (y + 0.5) / EIGHTHS, oz = cellZ + (z + 0.5) / EIGHTHS;
+					double d = (ox - cx) * (ox - cx) + (oy - cy) * (oy - cy) + (oz - cz) * (oz - cz);
+					if (d < best) {
+						best = d;
+						out = new double[] { ox, oy, oz };
+					}
+				}
+			}
+		}
+		return out;
+	}
+
+	private static int eighth(double within) {
+		return Math.clamp((int) Math.floor(within * EIGHTHS), 0, EIGHTHS - 1);
+	}
+
+	private static boolean solid(long[] layers, int x, int y, int z) {
+		return (layers[y] >>> (z * EIGHTHS + x) & 1L) != 0;
+	}
 
 	/** Whether Half-Life's geometry hides the point (bx, by, bz) of a body from a blast at (cx, cy, cz). */
 	public static boolean hidden(List<HostTri> tris, double cx, double cy, double cz, double bx, double by, double bz) {
