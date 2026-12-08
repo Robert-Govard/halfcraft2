@@ -65,8 +65,10 @@ TREES = {
         "hl2dm",
         "source-sdk-2013",
         "src",
-        url="https://github.com/hardlightbridge/hl2dm-sp.git",
-        commit="67f81f0f5a64a7f2bb3c0de02409ed63a0570ed5",  # 2026-10-02
+        # hl2dm-sp left github after 0.6.0, but it was a fork of valve's repository: its commits stay in that fork
+        # network, and github serves any of them by its full id from valve's url (the commit pins the code either way)
+        url="https://github.com/ValveSoftware/source-sdk-2013.git",
+        commit="67f81f0f5a64a7f2bb3c0de02409ed63a0570ed5",  # hl2dm-sp's, 2026-10-02
         # the shader dll (game_shader_generic_halfcraft.dll) and valve's code it copies
         added=("src/materialsystem/stdshaders/hc_*", "src/materialsystem/stdshaders/game_shader_generic_halfcraft.vpc"),
     ),

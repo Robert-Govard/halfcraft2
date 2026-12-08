@@ -7,6 +7,13 @@ on:
         description: halfcraft's version (tools/build/version.py)
         required: true
         type: string
+  # by hand: a full build's zip as an artifact, on any branch
+  workflow_dispatch:
+    inputs:
+      version:
+        description: halfcraft's version (tools/build/version.py)
+        required: true
+        type: string
 
 permissions:
   contents: read
