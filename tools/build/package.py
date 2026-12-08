@@ -47,6 +47,9 @@ BASE_URL = f"https://github.com/prolert/HalfCraft2/releases/download/v{BASE_VERS
 BASE_SHA256 = "0a88e813e93f5b46566b3e5bfb5159a4333540be74f34ad33638340ee4032a8f"
 BASE_COMMIT = "ab5b704e113f59cd477c3b1f1e59baf905abca2b"
 ON_BASE_CHANGES = re.compile(r"^(source/launcher/.*|package/[^/]+\.(cmd|txt)|package/mac/.*|tools/.*|\.github/.*|[^/]+\.md|\.gitattributes)$")
+# the minecraft mod, which an on-base release builds anew when it changed: all of it but the protocol, which the base's
+# dlls speak (tools/build/protocol.py writes these two from source/src, which ON_BASE_CHANGES leaves out anyway)
+ON_BASE_MOD_CHANGES = re.compile(r"^minecraft/(?!src/main/java/dev/halfcraft/link/Proto(Structs)?\.java$).*$")
 DIST = REPO / "dist"
 # the .cmd files at the zip's top, from package\: the language launchers, and the one that copies steam's games into
 # HalfCraft's folder (HalfCraft.exe --copy-local)
@@ -143,15 +146,22 @@ def check_launcher_texts(launcher: Path) -> None:
 
 
 def package_on_base(text: str) -> None:
-    """--on-base: a release made from BASE_VERSION's zip with HalfCraft.exe built anew and the zip's own files (the
-    .cmd files, mac\\, the readmes) put in again. for while the sdk trees can't be cloned (hl2dm-sp, which both
-    engines' builds need, left github after BASE_VERSION) and so the dlls, shaders and the minecraft mod can't be
-    built: it refuses when the commits since BASE_COMMIT change anything but HalfCraft.exe and those files, since
-    the base's dlls and mod would then be out of date. needs git's history (a full clone) and visual studio.
+    """--on-base: a release made from BASE_VERSION's zip with HalfCraft.exe built anew, the minecraft mod too when it
+    changed (ON_BASE_MOD_CHANGES), and the zip's own files (the .cmd files, mac\\, the readmes) put in again. for
+    while the sdk trees can't be cloned (hl2dm-sp, which both engines' builds need, left github after BASE_VERSION)
+    and so the dlls and shaders can't be built: it refuses when the commits since BASE_COMMIT change anything else,
+    since the base's dlls would then be out of date. needs git's history (a full clone), visual studio, and JDK 25
+    when the mod changed.
     """
     changed = commands.run(["git", "diff", "--name-only", f"{BASE_COMMIT}..HEAD"], timeout=60, capture=True, what="git diff").stdout.split("\n")
-    if beyond := [path for path in changed if path and not ON_BASE_CHANGES.match(path)]:
+    mod = [path for path in changed if path and ON_BASE_MOD_CHANGES.match(path)]
+    if beyond := [path for path in changed if path and not ON_BASE_CHANGES.match(path) and path not in mod]:
         raise ToolError(f"changed since {BASE_VERSION}, and only a full build makes it: {', '.join(beyond)}")
+    jar = gradle.MINECRAFT / f"build/libs/halfcraft-{text}.jar"
+    if mod:
+        gradle.run(["build"])
+        if not jar.is_file():
+            raise ToolError(f"missing {jar} after building the mod")
     base = CACHE / f"HalfCraft-{BASE_VERSION}.zip"
     downloads.fetch(BASE_URL, base, "sha256", BASE_SHA256)
     vs = visual_studio.installation("Microsoft.Component.MSBuild")
@@ -169,13 +179,18 @@ def package_on_base(text: str) -> None:
         archive.extractall(DIST)  # its HalfCraft\\ folder
     if not (stage / "HalfCraft.exe").is_file():
         raise ToolError(f"{base.name} isn't laid out as a release: no HalfCraft\\HalfCraft.exe")
+    if mod:
+        built = stage / "minecraft/Prism/instances/HalfCraft/.minecraft/mods/halfcraft.jar"
+        if not built.is_file():
+            raise ToolError(f"{base.name} isn't laid out as a release: no {built.relative_to(stage)}")
+        shutil.copy2(jar, built)
     copy_launchers(launcher, stage)
     copy_text(REPO / "package/README.txt", stage / "README.txt", {"VERSION": text})
     copy_text(REPO / "package/README_RU.txt", stage / "README_RU.txt", {"VERSION": text})
     write_zip(DIST / f"HalfCraft-{text}.zip", folder_entries(stage, "HalfCraft/"))
     folders.remove_tree(stage)
     for archive in sorted(DIST.glob("HalfCraft-*.zip")):
-        print(f"{archive.name:<32} {archive.stat().st_size / 2**20:8,.1f} MB (on {BASE_VERSION}'s dlls and mod)")
+        print(f"{archive.name:<32} {archive.stat().st_size / 2**20:8,.1f} MB (on {BASE_VERSION}'s dlls{'' if mod else ' and mod'})")
 
 
 def parse_options() -> argparse.Namespace:
